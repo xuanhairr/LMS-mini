@@ -57,6 +57,12 @@ const AdminDashboard: React.FC = () => {
     finished: 0,
   });
 
+  const [attendanceSummary, setAttendanceSummary] = useState({
+    total: 0,
+    counts: { present: 0, late: 0, excused: 0, absent: 0 },
+    percentages: { present: 0, late: 0, excused: 0, absent: 0 },
+  });
+
   const [gatheringClasses, setGatheringClasses] = useState<any[]>([]);
   const [readyClassesWithoutTeacher, setReadyClassesWithoutTeacher] = useState<any[]>([]);
   const [updatingClassId, setUpdatingClassId] = useState<string | null>(null);
@@ -83,21 +89,23 @@ const AdminDashboard: React.FC = () => {
         gatheringClassesRes,
         readyClassesRes,
         finishedClassesRes,
+        attendanceSummaryRes,
       ] = await Promise.all([
         apiFetch<any>('/users?where[roles][has]=STUDENT&take=1'),
         apiFetch<any>('/users?where[roles][has]=TEACHER&take=1'),
-        apiFetch<any>('/courses?take=1'),
+        apiFetch<any>('/courses?take=100'),
         apiFetch<any>(`/classes?${classQueryPrefix}take=1`),
         apiFetch<any>(`/classes?${classQueryPrefix}where[status]=active&take=1`),
         apiFetch<any>(`/classes?${classQueryPrefix}where[status]=gathering&take=1`),
         apiFetch<any>(`/classes?${classQueryPrefix}where[status]=ready&take=1`),
         apiFetch<any>(`/classes?${classQueryPrefix}where[status]=finished&take=1`),
+        apiFetch<any>('/attendance/summary').catch(() => ({ data: null })),
       ]);
 
       setStats({
         totalStudents: studentsRes.data?.total || 0,
         totalTeachers: teachersRes.data?.total || 0,
-        totalCourses: coursesRes.data?.total || 0,
+        totalCourses: Array.isArray(coursesRes.data) ? coursesRes.data.length : (coursesRes.data?.total || coursesRes.data?.items?.length || 0),
         totalClasses: totalClassesRes.data?.total || 0,
         activeClasses: activeClassesRes.data?.total || 0,
       });
@@ -108,6 +116,10 @@ const AdminDashboard: React.FC = () => {
         active: activeClassesRes.data?.total || 0,
         finished: finishedClassesRes.data?.total || 0,
       });
+
+      if (attendanceSummaryRes?.data) {
+        setAttendanceSummary(attendanceSummaryRes.data);
+      }
 
       // 2. Fetch classes for Smart Alerts
       // Lớp gathering sắp khai giảng (<= 3 ngày)
@@ -193,7 +205,9 @@ const AdminDashboard: React.FC = () => {
     );
   }
 
-  const roleName = user?.role === 'ADMIN' ? 'Quản trị viên' : user?.role === 'HEAD_STAFF' ? 'Trưởng giáo vụ' : 'Giáo vụ';
+  const roleName = user?.role === 'ADMIN' ? 'Quản trị viên' : user?.role === 'HEAD_STAFF' ? 'Giáo vụ trưởng' : 'Giáo vụ';
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Chào buổi sáng' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
 
   const classStatusChartData = [
     { name: 'Gom học viên', count: classStatusCounts.gathering, color: '#f59e0b' },
@@ -203,11 +217,11 @@ const AdminDashboard: React.FC = () => {
   ];
 
   const attendanceSystemData = [
-    { name: 'Có mặt đúng giờ', value: 82, color: '#10b981' },
-    { name: 'Đi muộn', value: 10, color: '#f59e0b' },
-    { name: 'Nghỉ có phép', value: 5, color: '#3b82f6' },
-    { name: 'Nghỉ không phép', value: 3, color: '#ef4444' },
-  ];
+    { name: 'Có mặt đúng giờ', value: attendanceSummary.counts.present, pct: attendanceSummary.percentages.present, color: '#10b981' },
+    { name: 'Đi muộn', value: attendanceSummary.counts.late, pct: attendanceSummary.percentages.late, color: '#f59e0b' },
+    { name: 'Nghỉ có phép', value: attendanceSummary.counts.excused, pct: attendanceSummary.percentages.excused, color: '#3b82f6' },
+    { name: 'Nghỉ không phép', value: attendanceSummary.counts.absent, pct: attendanceSummary.percentages.absent, color: '#ef4444' },
+  ].filter(item => item.value > 0);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -216,7 +230,7 @@ const AdminDashboard: React.FC = () => {
         <Row gutter={[24, 24]} align="middle">
           <Col xs={24} md={18}>
             <h1 className="text-2xl font-bold mb-2">
-              Chào buổi sáng, {user?.fullName || user?.username}! ⚙️
+              {greeting}, {user?.fullName || user?.username}!
             </h1>
             <p className="text-white/80 mb-4">
               Vai trò: {roleName}. Chúc bạn một ngày làm việc hiệu quả.
@@ -302,25 +316,36 @@ const AdminDashboard: React.FC = () => {
               <PieChartOutlined className="mr-1 text-primary" /> Tỷ lệ Chuyên cần Toàn hệ thống
             </div>
             <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={attendanceSystemData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={85}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {attendanceSystemData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value: any) => [`${value}%`, 'Tỷ lệ']} />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
+              {attendanceSummary.total === 0 ? (
+                <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
+                  Chưa có dữ liệu điểm danh nào
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={attendanceSystemData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={55}
+                      outerRadius={85}
+                      paddingAngle={4}
+                      dataKey="value"
+                    >
+                      {attendanceSystemData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value: any, _name: any, item: any) => [
+                        `${value} lượt (${item?.payload?.pct ?? 0}%)`,
+                        'Số lượng',
+                      ]}
+                    />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </Col>
 

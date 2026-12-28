@@ -34,10 +34,12 @@ import {
   CrownOutlined,
   UserAddOutlined,
   CheckCircleOutlined,
-  ArrowRightOutlined
+  ArrowRightOutlined,
+  UploadOutlined
 } from '@ant-design/icons';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { apiFetch } from '@/lib/api';
+import ExcelImportModal from '@/components/common/ExcelImportModal';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -63,6 +65,7 @@ const AdminDepartments: React.FC = () => {
   const [departments, setDepartments] = useState<DepartmentItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const [isImportDeptOpen, setIsImportDeptOpen] = useState(false);
 
   // Modal Tạo / Sửa
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -384,15 +387,25 @@ const AdminDepartments: React.FC = () => {
               Tổ chức cơ cấu đơn vị đào tạo, bổ nhiệm Trưởng bộ môn và phân công nhân sự giảng dạy.
             </Paragraph>
           </div>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            size="large"
-            onClick={handleOpenCreate}
-            className="bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm font-medium"
-          >
-            Thêm Bộ môn mới
-          </Button>
+          <Space>
+            <Button
+              icon={<UploadOutlined />}
+              size="large"
+              onClick={() => setIsImportDeptOpen(true)}
+              className="rounded-xl"
+            >
+              Import Excel
+            </Button>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              size="large"
+              onClick={handleOpenCreate}
+              className="bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm font-medium"
+            >
+              Thêm Bộ môn mới
+            </Button>
+          </Space>
         </div>
 
         {/* Thống kê nhanh */}
@@ -709,6 +722,24 @@ const AdminDepartments: React.FC = () => {
             </Text>
           </div>
         </Modal>
+
+        <ExcelImportModal
+          open={isImportDeptOpen}
+          onClose={() => setIsImportDeptOpen(false)}
+          title="Import Bộ môn từ Excel"
+          description="File mẫu kết xuất động danh sách Giảng viên từ DB vào combobox cột 'Trưởng bộ môn'. Cập nhật hoặc tạo mới theo Mã bộ môn."
+          endpoint="/import/departments"
+          templateUrl="/import/template/departments"
+          templateFileName="template_import_bo_mon.xlsx"
+          errorFileName="loi_import_bo_mon.xlsx"
+          columns={[
+            { header: 'Mã bộ môn', key: 'code' },
+            { header: 'Tên bộ môn', key: 'name' },
+            { header: 'Mô tả', key: 'description' },
+            { header: 'Trưởng bộ môn', key: 'headIdentifier' },
+          ]}
+          onSuccess={fetchDepartments}
+        />
       </div>
     </DashboardLayout>
   );

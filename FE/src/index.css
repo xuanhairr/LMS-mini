@@ -8,32 +8,32 @@
 
 @layer base {
   :root {
-    /* Primary - Educational Blue */
-    --primary: 210 100% 45%;
+    /* Primary - Balanced Academic Blue (Lighter UTC-inspired) */
+    --primary: 211 72% 38%;
     --primary-foreground: 0 0% 100%;
-    --primary-light: 210 100% 95%;
-    --primary-dark: 210 100% 35%;
+    --primary-light: 211 80% 95%;
+    --primary-dark: 212 75% 30%;
     
-    /* Secondary - Teal Accent */
-    --secondary: 174 72% 40%;
+    /* Secondary - Sky Royal Blue */
+    --secondary: 207 70% 48%;
     --secondary-foreground: 0 0% 100%;
     
     /* Background & Surfaces */
-    --background: 210 20% 98%;
-    --foreground: 220 25% 15%;
+    --background: 214 33% 97%;
+    --foreground: 215 35% 15%;
     
     --card: 0 0% 100%;
-    --card-foreground: 220 25% 15%;
+    --card-foreground: 215 35% 15%;
     
     --popover: 0 0% 100%;
-    --popover-foreground: 220 25% 15%;
+    --popover-foreground: 215 35% 15%;
     
     /* Muted & Accents */
-    --muted: 210 15% 94%;
-    --muted-foreground: 220 10% 45%;
+    --muted: 214 25% 94%;
+    --muted-foreground: 215 14% 44%;
     
-    --accent: 45 100% 50%;
-    --accent-foreground: 220 25% 15%;
+    --accent: 42 96% 52%;
+    --accent-foreground: 215 35% 15%;
     
     /* Success/Warning/Error */
     --success: 142 76% 36%;
@@ -53,9 +53,9 @@
     --radius: 0.75rem;
     
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(210 100% 45%) 0%, hsl(174 72% 40%) 100%);
-    --gradient-hero: linear-gradient(135deg, hsl(210 100% 35%) 0%, hsl(210 80% 50%) 50%, hsl(174 72% 45%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(210 20% 98%) 100%);
+    --gradient-primary: linear-gradient(135deg, #1B5FA7 0%, #2F80C8 100%);
+    --gradient-hero: linear-gradient(135deg, #164E8A 0%, #1F6BB8 55%, #3B8FD4 100%);
+    --gradient-card: linear-gradient(180deg, #FFFFFF 0%, #F6F9FC 100%);
     
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 hsl(220 25% 15% / 0.05);
@@ -65,14 +65,14 @@
     --shadow-card: 0 4px 20px -2px hsl(210 100% 45% / 0.1);
     
     /* Sidebar */
-    --sidebar-background: 220 25% 12%;
-    --sidebar-foreground: 210 20% 90%;
-    --sidebar-primary: 210 100% 55%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 20% 20%;
-    --sidebar-accent-foreground: 210 20% 90%;
-    --sidebar-border: 220 15% 20%;
-    --sidebar-ring: 210 100% 55%;
+    --sidebar-background: 213 55% 22%;
+    --sidebar-foreground: 214 30% 93%;
+    --sidebar-primary: 42 96% 54%;
+    --sidebar-primary-foreground: 213 60% 15%;
+    --sidebar-accent: 212 52% 31%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 212 45% 29%;
+    --sidebar-ring: 42 96% 54%;
   }
 
   .dark {
@@ -162,9 +162,23 @@
   box-shadow: var(--shadow-card) !important;
 }
 
-.ant-menu-item-selected {
+.ant-menu-dark .ant-menu-item {
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-weight: 500 !important;
+}
+
+.ant-menu-dark .ant-menu-item:hover {
+  color: #ffffff !important;
+}
+
+.ant-menu-item-selected,
+.ant-menu-dark .ant-menu-item-selected,
+.ant-menu-dark .ant-menu-item-selected:hover,
+.ant-menu-dark .ant-menu-item-selected .anticon,
+.ant-menu-dark .ant-menu-item-selected a {
   background: hsl(var(--primary-light)) !important;
   color: hsl(var(--primary)) !important;
+  font-weight: 600 !important;
 }
 
 /* Progress bar styling removed to allow default Ant Design blue */

@@ -13,6 +13,8 @@ export class ClassCronService {
         this.logger.log("Running daily background job to transition class statuses...");
         const today = new Date();
         today.setHours(0, 0, 0, 0); // Start of today
+        const endOfToday = new Date(today);
+        endOfToday.setHours(23, 59, 59, 999);
 
         try {
             // Quy tắc 1: Tự động Khai giảng
@@ -22,7 +24,7 @@ export class ClassCronService {
                 where: {
                     status: "ready",
                     startDate: {
-                        lte: today,
+                        lte: endOfToday,
                     },
                     // Không tự động khai giảng nếu lớp chưa được xếp giảng viên
                     teacherId: {

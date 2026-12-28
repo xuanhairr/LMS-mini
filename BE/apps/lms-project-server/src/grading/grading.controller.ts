@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Body, Param, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, UseGuards, Req, ForbiddenException } from '@nestjs/common';
 import { GradingService } from './grading.service';
 import { DefaultAuthGuard } from '../auth/defaultAuth.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -37,49 +37,71 @@ export class GradingController {
         }
         
         if (!isAllowed) {
-            throw new Error('Chỉ Admin, Trưởng ban giáo vụ hoặc Giảng viên phụ trách mới có quyền cấu hình điểm');
+            throw new ForbiddenException('Chỉ Admin, Trưởng ban giáo vụ hoặc Giảng viên phụ trách mới có quyền cấu hình điểm');
         }
         return this.gradingService.upsertGradeConfig(courseId, body);
     }
 
     // ── ExamScore ──────────────────────────────────────────────────
 
+    private ensureStaffOrTeacher(req: any) {
+        const roles: string[] = req.user?.roles || [];
+        if (!roles.some((r) => ['ADMIN', 'HEAD_STAFF', 'STAFF', 'TEACHER'].includes(r))) {
+            throw new ForbiddenException('Bạn không có quyền truy cập bảng điểm lớp học');
+        }
+    }
+
+    private ensureGrader(req: any) {
+        const roles: string[] = req.user?.roles || [];
+        if (!roles.some((r) => ['ADMIN', 'HEAD_STAFF', 'TEACHER'].includes(r))) {
+            throw new ForbiddenException('Chỉ Admin, Giáo vụ trưởng hoặc Giảng viên mới có quyền chấm và công bố điểm');
+        }
+    }
+
     @Get('exam-scores/class/:classId')
-    async getExamScores(@Param('classId') classId: string) {
+    async getExamScores(@Req() req: any, @Param('classId') classId: string) {
+        this.ensureStaffOrTeacher(req);
         return this.gradingService.getExamScores(classId);
     }
 
     @Put('exam-scores/class/:classId/student/:studentId')
     async upsertExamScore(
+        @Req() req: any,
         @Param('classId') classId: string,
         @Param('studentId') studentId: string,
         @Body() body: { score: number; note?: string },
     ) {
+        this.ensureGrader(req);
         return this.gradingService.upsertExamScore(classId, studentId, body.score, body.note);
     }
 
     @Post('exam-scores/class/:classId/bulk')
     async bulkUpsertExamScores(
+        @Req() req: any,
         @Param('classId') classId: string,
         @Body() body: { scores: { studentId: string; score: number; note?: string }[] },
     ) {
+        this.ensureGrader(req);
         return this.gradingService.bulkUpsertExamScores(classId, body.scores);
     }
 
     // ── ClassResult ─────────────────────────────────────────────────
 
     @Get('results/class/:classId')
-    async getResults(@Param('classId') classId: string) {
+    async getResults(@Req() req: any, @Param('classId') classId: string) {
+        this.ensureStaffOrTeacher(req);
         return this.gradingService.getClassResults(classId);
     }
 
     @Post('results/class/:classId/calculate')
-    async calculate(@Param('classId') classId: string) {
+    async calculate(@Req() req: any, @Param('classId') classId: string) {
+        this.ensureGrader(req);
         return this.gradingService.calculateClassResults(classId);
     }
 
     @Post('results/class/:classId/publish')
-    async publish(@Param('classId') classId: string) {
+    async publish(@Req() req: any, @Param('classId') classId: string) {
+        this.ensureGrader(req);
         return this.gradingService.publishClassResults(classId);
     }
 

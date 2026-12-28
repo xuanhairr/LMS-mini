@@ -439,9 +439,9 @@ const ManageCourses: React.FC = () => {
       render: (_: any, record: Course) => (
         <div className="flex items-center gap-3">
           <img
-            src={record.coverImage || "https://via.placeholder.com/150"}
+            src={record.coverImage || "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='112' viewBox='0 0 160 112'><rect width='160' height='112' rx='8' fill='%23eef2ff'/><text x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='14' fill='%236366f1'>LMS Course</text></svg>"}
             alt={record.title}
-            className="w-20 h-14 rounded-lg object-cover"
+            className="w-20 h-14 rounded-lg object-cover bg-slate-100"
           />
           <div>
             <div className="font-medium text-foreground">{record.title}</div>
@@ -468,8 +468,8 @@ const ManageCourses: React.FC = () => {
         const isArchived = status === 'archived';
         return (
           <div className="flex flex-col gap-1">
-            <Tag color={status === "active" ? "green" : status === "draft" ? "orange" : "red"}>
-              {status === "active" ? "Công khai" : status === "draft" ? "Bản nháp" : "Đã đóng"}
+            <Tag color={status === "active" || status === "published" ? "green" : status === "draft" ? "orange" : "red"}>
+              {status === "active" || status === "published" ? "Công khai" : status === "draft" ? "Bản nháp" : "Đã đóng"}
             </Tag>
             {isArchived && hasActiveClasses && (
               <span className="text-xs text-red-500 font-medium">⚠️ Đã đóng nhưng còn lớp chạy!</span>

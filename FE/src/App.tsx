@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { SystemProvider } from "@/contexts/SystemContext";
 import { SocketProvider } from "@/contexts/SocketContext";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
+import AiAssistantWidget from "./components/common/AiAssistantWidget";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -61,9 +62,11 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 // Ant Design Theme Config
 const antTheme = {
   token: {
-    colorSuccess: '#22c55e',
-    colorWarning: '#f59e0b',
-    colorError: '#ef4444',
+    colorPrimary: '#1B5FA7',
+    colorInfo: '#2F80C8',
+    colorSuccess: '#16A34A',
+    colorWarning: '#F59E0B',
+    colorError: '#DC2626',
     borderRadius: 8,
     fontFamily: 'Inter, system-ui, sans-serif',
   },
@@ -296,6 +299,7 @@ const AppRoutes = () => {
           onSuccess={() => logout()} // Log out to force login with new password
         />
       )}
+      <AiAssistantWidget />
     </>
   );
 };

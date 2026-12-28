@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -20,7 +20,7 @@ export class GradingService {
     }) {
         const total = data.attendanceWeight + data.homeworkWeight + data.quizWeight + data.examWeight;
         if (Math.abs(total - 100) > 0.01) {
-            throw new Error(`Tổng tỉ trọng phải bằng 100%. Hiện tại: ${total}%`);
+            throw new BadRequestException(`Tổng tỉ trọng phải bằng 100%. Hiện tại: ${total}%`);
         }
         return this.prisma.gradeConfig.upsert({
             where: { courseId },
@@ -68,7 +68,7 @@ export class GradingService {
             },
         });
 
-        if (!cls) throw new Error('Không tìm thấy lớp học');
+        if (!cls) throw new NotFoundException('Không tìm thấy lớp học');
 
         const config = cls.course?.gradeConfig;
         const weights = {

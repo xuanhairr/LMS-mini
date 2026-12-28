@@ -430,13 +430,15 @@ const TeacherManageClasses: React.FC = () => {
                         label: 'Xem chi tiết',
                         onClick: () => navigate(`/admin/class/${record.id}`),
                     },
-                    ...(!['gathering', 'cancelled'].includes(record.status) ? [
+                    ...(!['gathering', 'finished', 'cancelled'].includes(record.status) ? [
                         {
                             key: 'quick_attendance',
                             icon: <CalendarOutlined />,
                             label: 'Điểm danh nhanh',
                             onClick: () => openAttendanceModalFromTable(record),
                         },
+                    ] : []),
+                    ...(!['gathering', 'cancelled'].includes(record.status) ? [
                         {
                             key: 'assignments',
                             icon: <BookOutlined />,

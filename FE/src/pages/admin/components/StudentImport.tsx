@@ -14,6 +14,7 @@ interface ImportRow {
     index: number;
     identifier: string;
     status?: 'valid' | 'invalid' | 'enrolled';
+    errMessage?: string;
     fullName?: string;
     email?: string;
     userId?: string;
@@ -31,15 +32,33 @@ export const StudentImport: React.FC<StudentImportProps> = ({ classId, onSuccess
         setHasValidated(false);
     }, [classId]);
 
-    const handleDownloadTemplate = () => {
-        const ws = XLSX.utils.aoa_to_sheet([
-            ['Email học viên'],
-            ['hocviendemo1'],
-            ['hocvien2@example.com']
-        ]);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Template');
-        XLSX.writeFile(wb, 'template_import_students.xlsx');
+    const handleDownloadTemplate = async () => {
+        try {
+            const base = import.meta.env.VITE_API_URL || '/api';
+            const token = localStorage.getItem('lms_token');
+            const resp = await fetch(`${base}/import/template/enroll-students?classId=${classId}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+            });
+            if (!resp.ok) throw new Error('fallback');
+            const blob = await resp.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'template_import_students.xlsx';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        } catch {
+            const ws = XLSX.utils.aoa_to_sheet([
+                ['Username / Email học viên'],
+                ['hocviendemo1'],
+                ['hocvien2@example.com']
+            ]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Template');
+            XLSX.writeFile(wb, 'template_import_students.xlsx');
+        }
     };
 
     const handleUpload = (file: File) => {
@@ -55,11 +74,15 @@ export const StudentImport: React.FC<StudentImportProps> = ({ classId, onSuccess
                 // Skip header row
                 const rows = json.slice(1).filter(row => row[0]);
                 
-                const tableData: ImportRow[] = rows.map((row, index) => ({
-                    key: index.toString(),
-                    index: index + 1,
-                    identifier: row[0].toString().trim(),
-                }));
+                const tableData: ImportRow[] = rows.map((row, index) => {
+                    const raw = row[0].toString().trim();
+                    const idx = raw.indexOf(' - ');
+                    return {
+                        key: index.toString(),
+                        index: index + 1,
+                        identifier: idx > 0 ? raw.slice(0, idx).trim() : raw,
+                    };
+                });
 
                 setData(tableData);
                 setHasValidated(false);
@@ -143,7 +166,7 @@ export const StudentImport: React.FC<StudentImportProps> = ({ classId, onSuccess
 
     const columns = [
       { title: "STT", dataIndex: "index", width: 60 },
-      { title: "Email", dataIndex: "identifier" },
+      { title: "Username / Email", dataIndex: "identifier" },
       { title: "Họ tên", dataIndex: "fullName" },
       {
         title: "Trạng thái",
@@ -161,6 +184,29 @@ export const StudentImport: React.FC<StudentImportProps> = ({ classId, onSuccess
     ];
 
     const validCount = data.filter(d => d.status === 'valid').length;
+    const errorRows = data.filter(d => d.status && d.status !== 'valid');
+
+    const handleDownloadErrors = () => {
+        if (errorRows.length === 0) {
+            message.info('Không có dòng lỗi nào để xuất!');
+            return;
+        }
+        const sheetRows = [
+            ['STT', 'Username / Email', 'Họ tên', 'Trạng thái', 'Lý do lỗi'],
+            ...errorRows.map(r => [
+                r.index,
+                r.identifier,
+                r.fullName || '',
+                r.status === 'enrolled' ? 'Đã ghi danh' : 'Lỗi',
+                r.errMessage || 'Không hợp lệ',
+            ]),
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Danh sách lỗi');
+        XLSX.writeFile(wb, `danh_sach_loi_import_${classId}.xlsx`);
+        message.success(`Đã xuất ${errorRows.length} dòng lỗi!`);
+    };
 
     return (
         <div className="space-y-4">
@@ -188,15 +234,26 @@ export const StudentImport: React.FC<StudentImportProps> = ({ classId, onSuccess
             <div className="mt-4">
                 <div className="flex justify-between items-center mb-2">
                     <Typography.Text strong>Kết quả {data.length > 0 ? `(${data.length} dòng)` : ''}</Typography.Text>
-                    <Button 
-                        type="primary" 
-                        icon={<SaveOutlined />} 
-                        onClick={handleSave} 
-                        loading={enrolling}
-                        disabled={validCount === 0 || validating}
-                    >
-                        Lưu {validCount} học viên hợp lệ
-                    </Button>
+                    <Space>
+                        {hasValidated && errorRows.length > 0 && (
+                            <Button
+                                danger
+                                icon={<DownloadOutlined />}
+                                onClick={handleDownloadErrors}
+                            >
+                                Xuất {errorRows.length} dòng lỗi (.xlsx)
+                            </Button>
+                        )}
+                        <Button 
+                            type="primary" 
+                            icon={<SaveOutlined />} 
+                            onClick={handleSave} 
+                            loading={enrolling}
+                            disabled={validCount === 0 || validating}
+                        >
+                            Lưu {validCount} học viên hợp lệ
+                        </Button>
+                    </Space>
                 </div>
                 <Table 
                     columns={columns} 

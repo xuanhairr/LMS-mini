@@ -83,6 +83,7 @@ export class ProgressController extends ProgressControllerBase {
   }
 
   @common.Get()
+  @common.UseGuards(DefaultAuthGuard)
   @ApiNestedQuery(ProgressFindManyArgs)
   async progresses(@common.Req() request: Request): Promise<any> {
     const args = plainToClass(ProgressFindManyArgs, request.query);
@@ -118,11 +119,18 @@ export class ProgressController extends ProgressControllerBase {
   @common.Patch("/:id/video-progress")
   @common.UseGuards(DefaultAuthGuard)
   async updateVideoProgress(
+    @common.Req() req: any,
     @common.Param("id") id: string,
     @common.Body() body: { watchedSeconds: number; duration: number },
   ): Promise<any> {
     const existing = await this.prisma.progress.findUnique({ where: { id }, include: { lesson: true } });
     if (!existing) throw new common.NotFoundException("Progress không tồn tại");
+
+    const roles: string[] = req.user?.roles || [];
+    const isPrivileged = roles.some((r) => ["ADMIN", "HEAD_STAFF", "STAFF", "TEACHER"].includes(r));
+    if (existing.studentId !== req.user?.id && !isPrivileged) {
+      throw new common.ForbiddenException("Bạn không có quyền cập nhật tiến độ của học viên khác");
+    }
 
     const { watchedSeconds, duration } = body;
     const watchRatio = duration > 0 ? watchedSeconds / duration : 0;
@@ -131,6 +139,14 @@ export class ProgressController extends ProgressControllerBase {
       videoWatchedSeconds: watchedSeconds,
       videoDuration: duration,
     };
+
+    if (watchRatio >= 0.9 && !existing.completed) {
+      updateData.completed = true;
+      updateData.completedAt = existing.completedAt ?? now;
+      updateData.firstCompletedAt = existing.firstCompletedAt ?? now;
+      const deadline = await this.getDeadlineForLesson(existing.lessonId, existing.studentId);
+      updateData.completionStatus = (!deadline || now <= deadline) ? 'COMPLETED' : 'LATE';
+    }
 
     return this.prisma.progress.update({ where: { id }, data: updateData });
   }
@@ -141,12 +157,19 @@ export class ProgressController extends ProgressControllerBase {
   @common.Patch("/:id/complete-item")
   @common.UseGuards(DefaultAuthGuard)
   async completeItem(
+    @common.Req() req: any,
     @common.Param("id") id: string,
     @common.Body("itemId") itemId: string,
     @common.Body("isLessonCompleted") isLessonCompleted: boolean
   ): Promise<any> {
     const progress = await this.prisma.progress.findUnique({ where: { id } });
     if (!progress) throw new common.NotFoundException("Progress not found");
+
+    const roles: string[] = req.user?.roles || [];
+    const isPrivileged = roles.some((r) => ["ADMIN", "HEAD_STAFF", "STAFF", "TEACHER"].includes(r));
+    if (progress.studentId !== req.user?.id && !isPrivileged) {
+      throw new common.ForbiddenException("Bạn không có quyền cập nhật tiến độ của học viên khác");
+    }
     
     // @ts-ignore
     let updatedItems = progress.completedItems || [];

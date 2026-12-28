@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Table, Button, Input, Tag, Drawer, Form, notification, Space, Switch, TimePicker } from 'antd';
 import DashboardLayout from '../../components/layout/DashboardLayout';
-import { SearchOutlined, PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { SearchOutlined, PlusOutlined, EditOutlined, DeleteOutlined, UploadOutlined } from '@ant-design/icons';
 import { apiFetch } from '../../lib/api';
 import dayjs from 'dayjs';
+import ExcelImportModal from '../../components/common/ExcelImportModal';
 
 interface Shift {
   id: string;
@@ -25,6 +26,7 @@ export default function ManageShifts() {
   const [editingShift, setEditingShift] = useState<Shift | null>(null);
   const [form] = Form.useForm();
   const [drawerLoading, setDrawerLoading] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const fetchShifts = useCallback(async () => {
     setLoading(true);
@@ -156,9 +158,14 @@ export default function ManageShifts() {
             <h1 className="text-2xl font-bold text-gray-800 m-0">Quản lý ca học</h1>
             <p className="text-gray-500 m-0 mt-1">Thiết lập các khung giờ học chuẩn cho hệ thống</p>
           </div>
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} size="large">
-            Thêm ca học
-          </Button>
+          <Space>
+            <Button icon={<UploadOutlined />} onClick={() => setIsImportOpen(true)} size="large">
+              Import Excel
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} size="large">
+              Thêm ca học
+            </Button>
+          </Space>
         </div>
 
         <Table
@@ -167,6 +174,25 @@ export default function ManageShifts() {
           rowKey="id"
           loading={loading}
           pagination={false}
+        />
+
+        <ExcelImportModal
+          open={isImportOpen}
+          onClose={() => setIsImportOpen(false)}
+          title="Import Ca học từ Excel"
+          description="File mẫu có combobox chọn 'Đang hoạt động' / 'Ngừng hoạt động' (tiếng Việt). Nếu mã ca đã tồn tại hệ thống sẽ cập nhật lại."
+          endpoint="/import/shifts"
+          templateUrl="/import/template/shifts"
+          templateFileName="template_import_ca_hoc.xlsx"
+          errorFileName="loi_import_ca_hoc.xlsx"
+          columns={[
+            { header: 'Mã ca', key: 'code' },
+            { header: 'Tên ca', key: 'name' },
+            { header: 'Giờ bắt đầu', key: 'startTime' },
+            { header: 'Giờ kết thúc', key: 'endTime' },
+            { header: 'Hoạt động', key: 'isActive' },
+          ]}
+          onSuccess={fetchShifts}
         />
 
         <Drawer

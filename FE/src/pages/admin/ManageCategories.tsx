@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Table, Button, Input, Drawer, Form, notification, Space } from 'antd';
 import DashboardLayout from '../../components/layout/DashboardLayout';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, UploadOutlined } from '@ant-design/icons';
 import { apiFetch } from '../../lib/api';
+import ExcelImportModal from '../../components/common/ExcelImportModal';
 
 interface Category {
   id: string;
@@ -21,6 +22,7 @@ export default function ManageCategories() {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [form] = Form.useForm();
   const [drawerLoading, setDrawerLoading] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const fetchCategories = useCallback(async () => {
     setLoading(true);
@@ -129,9 +131,14 @@ export default function ManageCategories() {
             <h1 className="text-2xl font-bold text-gray-800 m-0">Quản lý Danh mục</h1>
             <p className="text-gray-500 m-0 mt-1">Thiết lập phân loại khóa học</p>
           </div>
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} size="large">
-            Thêm danh mục
-          </Button>
+          <Space>
+            <Button icon={<UploadOutlined />} onClick={() => setIsImportOpen(true)} size="large">
+              Import Excel
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} size="large">
+              Thêm danh mục
+            </Button>
+          </Space>
         </div>
 
         <Table
@@ -140,6 +147,22 @@ export default function ManageCategories() {
           rowKey="id"
           loading={loading}
           pagination={false}
+        />
+
+        <ExcelImportModal
+          open={isImportOpen}
+          onClose={() => setIsImportOpen(false)}
+          title="Import Danh mục khóa học từ Excel"
+          description="Cập nhật hoặc tạo mới hàng loạt danh mục khóa học theo Tên danh mục."
+          endpoint="/import/categories"
+          templateUrl="/import/template/categories"
+          templateFileName="template_import_danh_muc.xlsx"
+          errorFileName="loi_import_danh_muc.xlsx"
+          columns={[
+            { header: 'Tên danh mục', key: 'name' },
+            { header: 'Mô tả', key: 'description' },
+          ]}
+          onSuccess={fetchCategories}
         />
 
         <Drawer

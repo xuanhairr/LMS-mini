@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import * as XLSX from "xlsx";
 import { useParams, useNavigate } from "react-router-dom";
+import ExcelImportModal from "@/components/common/ExcelImportModal";
 import {
   Card,
   Button,
@@ -241,6 +242,7 @@ const CourseDetail: React.FC = () => {
   const [tempVideoTitle, setTempVideoTitle] = useState("");
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isImportLessonsOpen, setIsImportLessonsOpen] = useState(false);
   const [importPreviewData, setImportPreviewData] = useState<any[]>([]);
   const [importFileName, setImportFileName] = useState<string | null>(null);
 
@@ -873,23 +875,31 @@ const CourseDetail: React.FC = () => {
                   title={<span className="text-base font-semibold">Cấu trúc khóa học</span>}
                   extra={
                     canEdit && (
-                      <Button
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        onClick={() => {
-                          setEditingLesson(null);
-                          setLessonVideos([]);
-                          setLessonAttachments([]);
-                          setPendingAttachments([]);
-                          setPendingDeletes([]);
-                          setQuizQuestions([]);
-                          form.resetFields();
-                          form.setFieldsValue({ status: "published" });
-                          setIsModalOpen(true);
-                        }}
-                      >
-                        Thêm bài học mới
-                      </Button>
+                      <Space>
+                        <Button
+                          icon={<UploadOutlined />}
+                          onClick={() => setIsImportLessonsOpen(true)}
+                        >
+                          Import bài học
+                        </Button>
+                        <Button
+                          type="primary"
+                          icon={<PlusOutlined />}
+                          onClick={() => {
+                            setEditingLesson(null);
+                            setLessonVideos([]);
+                            setLessonAttachments([]);
+                            setPendingAttachments([]);
+                            setPendingDeletes([]);
+                            setQuizQuestions([]);
+                            form.resetFields();
+                            form.setFieldsValue({ status: "published" });
+                            setIsModalOpen(true);
+                          }}
+                        >
+                          Thêm bài học mới
+                        </Button>
+                      </Space>
                     )
                   }
                 >
@@ -1675,6 +1685,26 @@ const CourseDetail: React.FC = () => {
           ]}
         />
       </Drawer>
+
+      <ExcelImportModal
+        open={isImportLessonsOpen}
+        onClose={() => setIsImportLessonsOpen(false)}
+        title="Import Bài học / Syllabus từ Excel"
+        description="File mẫu có sẵn combobox Trạng thái tiếng Việt (Đã xuất bản / Bản nháp / Lưu trữ). Các bài trùng tiêu đề sẽ tự bỏ qua."
+        endpoint={`/import/lessons/${id}`}
+        templateUrl={`/import/template/lessons?courseId=${id}`}
+        templateFileName="template_import_bai_hoc.xlsx"
+        errorFileName="loi_import_bai_hoc.xlsx"
+        columns={[
+          { header: 'Tiêu đề bài học', key: 'title' },
+          { header: 'Nội dung', key: 'content' },
+          { header: 'Thời lượng', key: 'duration' },
+          { header: 'Số buổi', key: 'sessionNumber' },
+          { header: 'Thứ tự', key: 'order' },
+          { header: 'Trạng thái', key: 'status' },
+        ]}
+        onSuccess={fetchData}
+      />
 
     </DashboardLayout>
   );

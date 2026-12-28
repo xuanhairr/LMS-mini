@@ -4,6 +4,7 @@ import {
     ExecutionContext,
     CallHandler,
     HttpStatus,
+    UnauthorizedException,
 } from "@nestjs/common";
 import { Observable } from "rxjs";
 import { map } from "rxjs/operators";
@@ -21,6 +22,9 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse<T>
         context: ExecutionContext,
         next: CallHandler
     ): Observable<ApiResponse<T>> {
+        if (context.getType<string>() === "graphql") {
+            throw new UnauthorizedException("GraphQL endpoint is disabled. Please use REST API /api/*");
+        }
         const response = context.switchToHttp().getResponse();
         const statusCode = response.statusCode || HttpStatus.OK;
 

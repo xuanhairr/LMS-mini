@@ -6,12 +6,13 @@ import {
 } from 'antd';
 import {
     TrophyOutlined, CalculatorOutlined, CheckCircleOutlined, FileTextOutlined,
-    SettingOutlined, SendOutlined, ReloadOutlined, ExportOutlined, InfoCircleOutlined
+    SettingOutlined, SendOutlined, ReloadOutlined, ExportOutlined, InfoCircleOutlined, UploadOutlined
 } from '@ant-design/icons';
 import * as XLSX from 'xlsx';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { StudentDetailModal } from '@/components/student/StudentDetailModal';
+import ExcelImportModal from '@/components/common/ExcelImportModal';
 
 interface GradeConfigForm {
     attendanceWeight: number;
@@ -65,6 +66,7 @@ export const GradingPanel: React.FC<Props> = ({ classId, courseId, className }) 
     const [examScores, setExamScores] = useState<Record<string, number | null>>({});
     const [examRows, setExamRows] = useState<ExamScoreRow[]>([]);
     const [examDrawerOpen, setExamDrawerOpen] = useState(false);
+    const [importExamOpen, setImportExamOpen] = useState(false);
     const [examLoading, setExamLoading] = useState(false);
     const [savingExam, setSavingExam] = useState(false);
     const [studentModalOpen, setStudentModalOpen] = useState(false);
@@ -414,6 +416,9 @@ export const GradingPanel: React.FC<Props> = ({ classId, courseId, className }) 
                     <Button icon={<FileTextOutlined />} onClick={() => setExamDrawerOpen(true)} type="primary" ghost>
                         Nhập điểm thi cuối khóa
                     </Button>
+                    <Button icon={<UploadOutlined />} onClick={() => setImportExamOpen(true)}>
+                        Import điểm thi
+                    </Button>
                 </Space>
                 <Space wrap>
                     <Button icon={<ReloadOutlined />} onClick={fetchResults}>Làm mới</Button>
@@ -495,6 +500,26 @@ export const GradingPanel: React.FC<Props> = ({ classId, courseId, className }) 
                 initialStudent={viewingStudent}
                 classId={classId}
                 className={className}
+            />
+
+            <ExcelImportModal
+                open={importExamOpen}
+                onClose={() => setImportExamOpen(false)}
+                title="Import Điểm thi cuối khóa từ Excel"
+                description="File mẫu kết xuất động danh sách học viên đang thuộc lớp này (combobox chọn trực tiếp). Điểm hợp lệ từ 0 đến 10."
+                endpoint={`/import/exam-scores/${classId}`}
+                templateUrl={`/import/template/exam-scores?classId=${classId}`}
+                templateFileName="template_import_diem_thi.xlsx"
+                errorFileName="loi_import_diem_thi.xlsx"
+                columns={[
+                    { header: 'Học viên', key: 'studentIdentifier' },
+                    { header: 'Điểm thi', key: 'score' },
+                    { header: 'Ghi chú', key: 'note' },
+                ]}
+                onSuccess={() => {
+                    fetchExamScores();
+                    fetchResults();
+                }}
             />
         </div>
     );

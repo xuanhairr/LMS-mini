@@ -64,10 +64,10 @@ const Login: React.FC = () => {
         <div className="mx-auto relative z-10 flex flex-col justify-center items-center text-white p-12">
           <div className="text-6xl mb-6">🎓</div>
           <h1 className="text-4xl font-bold mb-4 text-center">
-            Học viện Katori Edu
+            TechAcademy LMS
           </h1>
-          <p className="text-xl text-white/80 text-center max-w-md">
-            Khơi nguồn tri thức - Kiến tạo tương lai. Nền tảng quản lý đào tạo toàn diện dành riêng cho Giảng viên và Học viên.
+          <p className="text-xl text-white/85 text-center max-w-md">
+            Đào tạo CNTT bài bản – Quản trị lớp học hiệu quả. Tích hợp học trực tuyến, kiểm tra và đánh giá thời gian thực.
           </p>
 
 
@@ -102,14 +102,14 @@ const Login: React.FC = () => {
               >
                 <Form.Item
                   name="username"
-                  label="Email"
+                  label="Tên đăng nhập / Email"
                   rules={[
-                    { required: true, message: 'Vui lòng nhập Email!' },
+                    { required: true, message: 'Vui lòng nhập tên đăng nhập hoặc Email!' },
                   ]}
                 >
                   <Input
                     prefix={<UserOutlined className="text-muted-foreground" />}
-                    placeholder="Nhập email "
+                    placeholder="Nhập tên đăng nhập hoặc email"
                   />
                 </Form.Item>
 

@@ -19,6 +19,9 @@ export class AuthService {
     async validateUser(username: string, pass: string): Promise<any> {
         const user = await this.userService.findByUsernameOrEmail(username);
         if (user && (await bcrypt.compare(pass, user.password))) {
+            if (user.status === 'locked') {
+                throw new UnauthorizedException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.");
+            }
             const { password, ...result } = user;
             return user;
         }

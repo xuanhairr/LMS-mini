@@ -325,6 +325,10 @@ export class CourseController extends CourseControllerBase {
     const user = request.user;
     const roles = user.roles as string[];
 
+    if (!roles.includes("ADMIN") && !roles.includes("HEAD_STAFF") && !roles.includes("TEACHER")) {
+      throw new common.ForbiddenException("Chỉ Quản trị viên, Giáo vụ trưởng hoặc Giảng viên mới có quyền cập nhật khóa học");
+    }
+
     // Only ADMIN and HEAD_STAFF can change the course teacher
     if (data.teacher && !roles.includes("ADMIN") && !roles.includes("HEAD_STAFF")) {
       delete data.teacher;
@@ -463,6 +467,10 @@ export class CourseController extends CourseControllerBase {
     @common.Param("id") id: string,
     @common.Req() request: any
   ): Promise<any> {
+    const roles: string[] = request.user?.roles || [];
+    if (!roles.includes("ADMIN") && !roles.includes("HEAD_STAFF") && !roles.includes("TEACHER")) {
+      throw new common.ForbiddenException("Chỉ Quản trị viên, Giáo vụ trưởng hoặc Giảng viên mới có quyền nhân bản khóa học");
+    }
     // 1. Fetch full course data
     const originalCourse = await this.service.course({
       where: { id },

@@ -94,10 +94,22 @@ export class EnrollmentController extends EnrollmentControllerBase {
     }
 
     try {
+      const studentId = (data as any).student?.id;
+      const classId = (data as any).class?.id;
+      if (studentId && classId) {
+        const dup = await (this.service as any).prisma.enrollment.findFirst({
+          where: { studentId, classId },
+          select: { id: true },
+        });
+        if (dup) {
+          throw new common.ConflictException("Học viên đã tồn tại trong lớp");
+        }
+      }
       return await super.createEnrollment(data);
     } catch (error: any) {
+      if (error instanceof common.ConflictException) throw error;
       if (error?.code === "P2002") {
-        throw new common.BadRequestException("Học viên đã tồn tại trong lớp");
+        throw new common.ConflictException("Học viên đã tồn tại trong lớp");
       }
       throw error;
     }
@@ -143,6 +155,12 @@ export class EnrollmentController extends EnrollmentControllerBase {
 
     if (include) finalArgs.include = include;
     if (select) finalArgs.select = select;
+
+    const reqUser = (request as any).user;
+    const reqRoles: string[] = reqUser?.roles || [];
+    if (reqRoles.includes("STUDENT") && !reqRoles.some((r) => ["ADMIN", "HEAD_STAFF", "STAFF", "TEACHER"].includes(r))) {
+      finalArgs.where = { ...finalArgs.where, studentId: reqUser.id };
+    }
 
     const results = await this.service.enrollments(finalArgs);
 

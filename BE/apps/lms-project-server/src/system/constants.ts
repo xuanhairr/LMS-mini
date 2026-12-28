@@ -8,6 +8,7 @@ export const CLASS_STATUSES: Record<string, { color: string; label: string; orde
 
 export const COURSE_STATUSES: Record<string, { color: string; label: string }> = {
     draft:      { color: 'orange', label: 'Bản nháp'   },
+    active:     { color: 'green',  label: 'Công khai'  },
     published:  { color: 'blue',   label: 'Công khai'  },
     archived:   { color: 'default',label: 'Lưu trữ'   },
 };

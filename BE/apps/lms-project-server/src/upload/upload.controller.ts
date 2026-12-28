@@ -1,6 +1,6 @@
 import {
   Controller, Post, Get, Delete, Param, Body, Req, Query,
-  UseInterceptors, UploadedFile, UseGuards, BadRequestException
+  UseInterceptors, UploadedFile, UseGuards, BadRequestException, ForbiddenException
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
@@ -15,6 +15,20 @@ import { ApiTags } from '@nestjs/swagger';
 @UseGuards(DefaultAuthGuard)
 export class UploadController {
   constructor(private readonly uploadService: UploadService) {}
+
+  private ensureTeacherOrAdmin(req: any) {
+    const roles: string[] = req.user?.roles || [];
+    if (!roles.some((r) => ['ADMIN', 'HEAD_STAFF', 'TEACHER'].includes(r))) {
+      throw new ForbiddenException('Chỉ Admin, Giáo vụ trưởng hoặc Giảng viên mới có quyền thực hiện thao tác này');
+    }
+  }
+
+  private ensureStaffOrTeacher(req: any) {
+    const roles: string[] = req.user?.roles || [];
+    if (!roles.some((r) => ['ADMIN', 'HEAD_STAFF', 'STAFF', 'TEACHER'].includes(r))) {
+      throw new ForbiddenException('Bạn không có quyền xem danh sách bài nộp của lớp');
+    }
+  }
 
   /** Giáo viên upload tài liệu đính kèm cho bài học */
   @Post('lesson/:lessonId/attachment')
@@ -44,10 +58,12 @@ export class UploadController {
     },
   }))
   async uploadAttachment(
+    @Req() req: any,
     @Param('lessonId') lessonId: string,
     @UploadedFile() file: Express.Multer.File,
     @Body() body: any,
   ) {
+    this.ensureTeacherOrAdmin(req);
     let fileUrl = '';
     let fileName = '';
     let fileSize = 0;
@@ -91,13 +107,15 @@ export class UploadController {
 
   /** Xóa tài liệu đính kèm */
   @Delete('attachment/:id')
-  async deleteAttachment(@Param('id') id: string) {
+  async deleteAttachment(@Req() req: any, @Param('id') id: string) {
+    this.ensureTeacherOrAdmin(req);
     return this.uploadService.deleteAttachment(id);
   }
 
   /** Xóa file trên Cloudinary bằng publicId */
   @Delete('cloudinary')
-  async deleteCloudinary(@Query('publicId') publicId: string, @Query('resourceType') resourceType: string) {
+  async deleteCloudinary(@Req() req: any, @Query('publicId') publicId: string, @Query('resourceType') resourceType: string) {
+    this.ensureTeacherOrAdmin(req);
     return this.uploadService.deleteFromCloudinary(publicId, resourceType || 'auto');
   }
 
@@ -125,9 +143,11 @@ export class UploadController {
   /** Lấy danh sách bài nộp của class/lesson */
   @Get('class/:classId/homework/:homeworkId/submissions')
   async getSubmissions(
+    @Req() req: any,
     @Param('classId') classId: string,
     @Param('homeworkId') homeworkId: string
   ) {
+    this.ensureStaffOrTeacher(req);
     return this.uploadService.getSubmissions(classId, homeworkId);
   }
 
@@ -153,8 +173,10 @@ export class UploadController {
   /** Lấy tất cả bài nộp của lớp học */
   @Get('class/:classId/submissions')
   async getClassSubmissions(
+    @Req() req: any,
     @Param('classId') classId: string
   ) {
+    this.ensureStaffOrTeacher(req);
     return this.uploadService.getClassSubmissions(classId);
   }
 
@@ -166,6 +188,7 @@ export class UploadController {
     @Body('teacherFeedback') teacherFeedback: string,
     @Req() req: any,
   ) {
+    this.ensureTeacherOrAdmin(req);
     if (!status || !['GRADED', 'RETURNED'].includes(status)) {
       throw new BadRequestException('Trạng thái không hợp lệ. Chỉ chấp nhận GRADED hoặc RETURNED.');
     }
@@ -185,7 +208,8 @@ export class UploadController {
 
   /** Trợ lý AI phân tích bài tập và gợi ý nhận xét cho giảng viên */
   @Post('homework/submission/:id/ai-review')
-  async getAiReview(@Param('id') submissionId: string) {
+  async getAiReview(@Req() req: any, @Param('id') submissionId: string) {
+    this.ensureTeacherOrAdmin(req);
     return this.uploadService.getAiReview(submissionId);
   }
 }

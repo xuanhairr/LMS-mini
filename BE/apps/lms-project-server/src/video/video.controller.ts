@@ -48,6 +48,14 @@ export class VideoController {
         });
     }
 
+    private ensureTeacherOrAdmin(req: any) {
+        const roles: string[] = req.user?.roles || [];
+        if (!roles.some((r) => ["ADMIN", "HEAD_STAFF", "TEACHER"].includes(r))) {
+            throw new common.ForbiddenException("Chỉ Admin, Giáo vụ trưởng hoặc Giảng viên mới có quyền quản lý video");
+        }
+    }
+
+    @common.UseGuards(DefaultAuthGuard)
     @common.Get("/:id")
     async findOne(@common.Param("id") id: string): Promise<Video | null> {
         return this.service.findOne({
@@ -55,11 +63,14 @@ export class VideoController {
         });
     }
 
+    @common.UseGuards(DefaultAuthGuard)
     @common.Patch("/:id")
     async update(
+        @common.Req() req: any,
         @common.Param("id") id: string,
         @common.Body() data: any
     ): Promise<Video> {
+        this.ensureTeacherOrAdmin(req);
         return this.service.update({
             where: { id },
             data: {
@@ -70,8 +81,10 @@ export class VideoController {
         });
     }
 
+    @common.UseGuards(DefaultAuthGuard)
     @common.Delete("/:id")
-    async delete(@common.Param("id") id: string): Promise<Video> {
+    async delete(@common.Req() req: any, @common.Param("id") id: string): Promise<Video> {
+        this.ensureTeacherOrAdmin(req);
         return this.service.delete({
             where: { id },
         });

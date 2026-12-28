@@ -48,6 +48,7 @@
     "class-validator": "0.14.0",
     "cloudinary": "^2.10.0",
     "dotenv": "16.3.1",
+    "exceljs": "^4.4.0",
     "graphql": "^16.8.1",
     "graphql-type-json": "0.3.2",
     "multer": "^2.1.1",

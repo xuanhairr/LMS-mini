@@ -45,7 +45,7 @@ export class ClassController {
     @common.Get("/statuses")
     async getStatuses() {
         return {
-            pending: { color: 'cyan', label: 'Sắp mở / Gom HV' },
+            gathering: { color: 'cyan', label: 'Sắp mở / Gom HV' },
             ready: { color: 'blue', label: 'Sẵn sàng' },
             active: { color: 'green', label: 'Đang diễn ra' },
             finished: { color: 'default', label: 'Đã kết thúc' },
@@ -117,7 +117,7 @@ export class ClassController {
             skip,
             take,
             where: parsedQuery.where || {},
-            orderBy: query.orderBy || { createdAt: 'desc' },
+            orderBy: parsedQuery.orderBy || { createdAt: 'desc' },
             include: {
                 course: true,
                 teacher: true,
@@ -132,6 +132,11 @@ export class ClassController {
         // Enforce hierarchy filters
         if (roles.includes("TEACHER") && !roles.includes("ADMIN") && !roles.includes("HEAD_STAFF") && !roles.includes("STAFF")) {
             args.where = { ...args.where, teacherId: user.id };
+        } else if (roles.includes("STUDENT") && !roles.includes("ADMIN") && !roles.includes("HEAD_STAFF") && !roles.includes("STAFF")) {
+            args.where = {
+                ...args.where,
+                enrollments: { some: { studentId: user.id } },
+            };
         }
 
         // Fetch data and count for pagination
@@ -151,6 +156,7 @@ export class ClassController {
     }
 
     @common.Get("/:id")
+    @common.UseGuards(DefaultAuthGuard)
     async findOne(@common.Param("id") id: string) {
         return this.service.findOne(id);
     }
@@ -167,7 +173,10 @@ export class ClassController {
         const user = req.user;
         const roles = user.roles as string[];
 
-        // Check ownership if user is a regular STAFF
+        // Only ADMIN, HEAD_STAFF, and STAFF (own classes) can update classes
+        if (!roles.includes("ADMIN") && !roles.includes("HEAD_STAFF") && !roles.includes("STAFF")) {
+            throw new common.ForbiddenException("Chỉ Admin hoặc Giáo vụ mới có quyền chỉnh sửa lớp học");
+        }
         if (roles.includes("STAFF") && !roles.includes("ADMIN") && !roles.includes("HEAD_STAFF")) {
             const existingClass = await this.service.findOne(id);
             if (!existingClass || existingClass.managerId !== user.id) {
@@ -241,7 +250,11 @@ export class ClassController {
 
     @common.Post("/:id/validate-import")
     @common.UseGuards(DefaultAuthGuard)
-    async validateImport(@common.Param("id") id: string, @common.Body() body: { identifiers: string[] }) {
+    async validateImport(@common.Req() req: any, @common.Param("id") id: string, @common.Body() body: { identifiers: string[] }) {
+        const roles: string[] = req.user?.roles || [];
+        if (!roles.some((r) => ["ADMIN", "HEAD_STAFF", "STAFF"].includes(r))) {
+            throw new common.ForbiddenException("Chỉ Admin hoặc Giáo vụ mới có quyền import học viên");
+        }
         if (!body.identifiers || !Array.isArray(body.identifiers)) {
             throw new common.BadRequestException("Danh sách identifiers không hợp lệ");
         }
@@ -250,7 +263,11 @@ export class ClassController {
 
     @common.Post("/:id/enroll-bulk")
     @common.UseGuards(DefaultAuthGuard)
-    async enrollBulk(@common.Param("id") id: string, @common.Body() body: { userIds: string[] }) {
+    async enrollBulk(@common.Req() req: any, @common.Param("id") id: string, @common.Body() body: { userIds: string[] }) {
+        const roles: string[] = req.user?.roles || [];
+        if (!roles.some((r) => ["ADMIN", "HEAD_STAFF", "STAFF"].includes(r))) {
+            throw new common.ForbiddenException("Chỉ Admin hoặc Giáo vụ mới có quyền thêm học viên hàng loạt");
+        }
         if (!body.userIds || !Array.isArray(body.userIds)) {
             throw new common.BadRequestException("Danh sách userIds không hợp lệ");
         }

@@ -35,12 +35,14 @@ import {
   ReloadOutlined,
   CalendarOutlined,
   ClockCircleOutlined,
-  EyeOutlined
+  EyeOutlined,
+  UploadOutlined
 } from '@ant-design/icons';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { apiFetch } from '@/lib/api';
 import dayjs from 'dayjs';
 import { useAuth } from '@/contexts/AuthContext';
+import ExcelImportModal from '@/components/common/ExcelImportModal';
 
 const { RangePicker } = DatePicker;
 const { Text } = Typography;
@@ -92,6 +94,8 @@ const AdminUsersPage: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
   const [activeFilters, setActiveFilters] = useState<any>({});
   const [filterForm] = Form.useForm();
+  const [isImportStudentsOpen, setIsImportStudentsOpen] = useState(false);
+  const [isImportTeachersOpen, setIsImportTeachersOpen] = useState(false);
 
   // State for Drawer
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -325,8 +329,12 @@ const AdminUsersPage: React.FC = () => {
   }, [currentPage, pageSize]);
 
   const roleHelper = useMemo(() => {
-    const labels: Record<string, string> = {};
-    const colors: Record<string, string> = {};
+    const labels: Record<string, string> = {
+      MANAGER: 'Quản lý',
+    };
+    const colors: Record<string, string> = {
+      MANAGER: 'geekblue',
+    };
     if (Array.isArray(availableRoles)) {
       availableRoles.forEach(r => {
         labels[r.value] = r.label;
@@ -586,17 +594,6 @@ const AdminUsersPage: React.FC = () => {
       ),
     },
     {
-      title: 'Ngày tạo',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 150,
-      render: (date: string) => (
-        <span className="text-muted-foreground">
-          {dayjs(date).format('DD/MM/YYYY')}
-        </span>
-      ),
-    },
-    {
       title: 'Người tạo',
       key: 'creator',
       width: 150,
@@ -692,7 +689,23 @@ const AdminUsersPage: React.FC = () => {
                 : 'Quản lý danh sách, vai trò và trạng thái tài khoản hệ thống.'}
             </p>
           </div>
-          <Space>
+          <Space wrap>
+            <Button
+              icon={<UploadOutlined />}
+              onClick={() => setIsImportStudentsOpen(true)}
+              className="rounded-lg"
+            >
+              Import Học viên
+            </Button>
+            {currentUser?.role !== 'STAFF' && (
+              <Button
+                icon={<UploadOutlined />}
+                onClick={() => setIsImportTeachersOpen(true)}
+                className="rounded-lg"
+              >
+                Import Giảng viên
+              </Button>
+            )}
             <Button
               type="primary"
               icon={<PlusOutlined />}
@@ -788,7 +801,7 @@ const AdminUsersPage: React.FC = () => {
           </Space>
         }
       >
-        <Form form={form} layout="vertical" onFinish={handleSaveUser}>
+        <Form form={form} layout="vertical" onFinish={handleSaveUser} autoComplete="off">
           <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, message: 'Vui lòng nhập họ tên' }]}>
             <Input placeholder="Ví dụ: Nguyễn Văn A" />
           </Form.Item>
@@ -800,7 +813,7 @@ const AdminUsersPage: React.FC = () => {
               { type: 'email', message: 'Email không hợp lệ' }
             ]}
           >
-            <Input placeholder="Ví dụ: nva@gmail.com" />
+            <Input placeholder="Ví dụ: nva@gmail.com" autoComplete="off" />
           </Form.Item>
           <Form.Item 
             name="phoneNumber" 
@@ -833,7 +846,7 @@ const AdminUsersPage: React.FC = () => {
             </Form.Item>
           </div>
           <Form.Item name="password" label={editingUser ? "Mật khẩu mới (Bỏ trống nếu không đổi)" : "Mật khẩu (Mặc định: Trùng với Email)"}>
-            <Input.Password placeholder="Nhập mật khẩu..." />
+            <Input.Password placeholder="Nhập mật khẩu..." autoComplete="new-password" />
           </Form.Item>
           <Form.Item name="status" label="Trạng thái" initialValue="active">
             <Select options={[{ label: 'Hoạt động', value: 'active' }, { label: 'Bị khóa', value: 'locked' }]} />
@@ -1086,6 +1099,47 @@ const AdminUsersPage: React.FC = () => {
           </Select>
         </div>
       </Modal>
+
+      <ExcelImportModal
+        open={isImportStudentsOpen}
+        onClose={() => setIsImportStudentsOpen(false)}
+        title="Import Tài khoản Học viên từ Excel"
+        description="Tách riêng cho Học viên (mặc định mật khẩu 123456, bắt đổi mật khẩu lần đầu). Trùng username/email sẽ tự bỏ qua."
+        endpoint="/import/users"
+        templateUrl="/import/template/students"
+        templateFileName="template_import_hoc_vien.xlsx"
+        errorFileName="loi_import_hoc_vien.xlsx"
+        fixedFields={{ role: 'STUDENT' }}
+        columns={[
+          { header: 'Username', key: 'username' },
+          { header: 'Email', key: 'email' },
+          { header: 'Họ tên', key: 'fullName' },
+          { header: 'Số điện thoại', key: 'phoneNumber' },
+          { header: 'Mật khẩu', key: 'password' },
+        ]}
+        onSuccess={() => fetchUsers(1, pageSize, activeFilters)}
+      />
+
+      <ExcelImportModal
+        open={isImportTeachersOpen}
+        onClose={() => setIsImportTeachersOpen(false)}
+        title="Import Tài khoản Giảng viên từ Excel"
+        description="Tách riêng cho Giảng viên. File mẫu có sẵn combobox chọn Bộ môn kết xuất động từ DB (mặc định mật khẩu 123456, bắt đổi mật khẩu lần đầu)."
+        endpoint="/import/users"
+        templateUrl="/import/template/teachers"
+        templateFileName="template_import_giang_vien.xlsx"
+        errorFileName="loi_import_giang_vien.xlsx"
+        fixedFields={{ role: 'TEACHER' }}
+        columns={[
+          { header: 'Username', key: 'username' },
+          { header: 'Email', key: 'email' },
+          { header: 'Họ tên', key: 'fullName' },
+          { header: 'Số điện thoại', key: 'phoneNumber' },
+          { header: 'Mật khẩu', key: 'password' },
+          { header: 'Bộ môn', key: 'departmentCode' },
+        ]}
+        onSuccess={() => fetchUsers(1, pageSize, activeFilters)}
+      />
     </DashboardLayout>
   );
 };

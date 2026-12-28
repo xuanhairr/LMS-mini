@@ -34,7 +34,11 @@ export class ClassScheduleController {
      */
     @common.Post()
     @common.UseGuards(DefaultAuthGuard)
-    async upsert(@common.Body() body: any) {
+    async upsert(@common.Req() req: any, @common.Body() body: any) {
+        const roles: string[] = req.user?.roles || [];
+        if (!roles.some((r) => ['ADMIN', 'HEAD_STAFF', 'STAFF'].includes(r))) {
+            throw new common.ForbiddenException("Chỉ Admin hoặc Giáo vụ mới có quyền cập nhật lịch học");
+        }
         const { classId, dayOfWeek, shift, note } = body;
 
         if (!classId) throw new common.BadRequestException("classId là bắt buộc");
@@ -53,7 +57,11 @@ export class ClassScheduleController {
      */
     @common.Delete(":classId")
     @common.UseGuards(DefaultAuthGuard)
-    async delete(@common.Param("classId") classId: string) {
+    async delete(@common.Req() req: any, @common.Param("classId") classId: string) {
+        const roles: string[] = req.user?.roles || [];
+        if (!roles.some((r) => ['ADMIN', 'HEAD_STAFF', 'STAFF'].includes(r))) {
+            throw new common.ForbiddenException("Chỉ Admin hoặc Giáo vụ mới có quyền xóa lịch học");
+        }
         const existing = await this.scheduleService.findByClassId(classId);
         if (!existing) throw new common.NotFoundException("Lịch học không tồn tại");
         return this.scheduleService.deleteByClassId(classId);

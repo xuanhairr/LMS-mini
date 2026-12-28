@@ -24,6 +24,7 @@ import {
 } from 'antd';
 import {
     PlusOutlined,
+    UploadOutlined,
     EditOutlined,
     DeleteOutlined,
     TeamOutlined,
@@ -48,6 +49,7 @@ import { CLASS_STATUS_CONFIG } from '@/lib/constants';
 import { useSystemConstants, getStatusConfig } from '@/contexts/SystemContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { StudentImport } from './components/StudentImport';
+import ExcelImportModal from '../../components/common/ExcelImportModal';
 import { StudentDetailModal } from '@/components/student/StudentDetailModal';
 import { QuickAttendanceDrawer } from '@/components/attendance/QuickAttendanceDrawer';
 
@@ -88,6 +90,8 @@ interface Class {
 
 const ManageClassesContent: React.FC = () => {
     const { notification, modal } = App.useApp();
+    const [isImportClassesOpen, setIsImportClassesOpen] = useState(false);
+    const [isImportClassesStudentsOpen, setIsImportClassesStudentsOpen] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
     const { user: currentUser } = useAuth();
@@ -817,9 +821,17 @@ const ManageClassesContent: React.FC = () => {
                         <h1 className="text-3xl font-bold tracking-tight">Lớp học</h1>
                         <p className="text-muted-foreground mt-1">Quản lý lịch học và vận hành các lớp học</p>
                     </div>
-                    <Button type="primary" icon={<PlusOutlined />} size="large" onClick={handleAdd} className="rounded-lg shadow-md">
-                        Mở lớp mới
-                    </Button>
+                    <Space wrap>
+                        <Button icon={<UploadOutlined />} size="large" onClick={() => setIsImportClassesOpen(true)}>
+                            Import Lớp học
+                        </Button>
+                        <Button icon={<UploadOutlined />} size="large" onClick={() => setIsImportClassesStudentsOpen(true)}>
+                            Import Lớp + Học viên
+                        </Button>
+                        <Button type="primary" icon={<PlusOutlined />} size="large" onClick={handleAdd} className="rounded-lg shadow-md">
+                            Mở lớp mới
+                        </Button>
+                    </Space>
                 </div>
 
                 <Card className="border-0 shadow-sm rounded-xl">
@@ -903,7 +915,7 @@ const ManageClassesContent: React.FC = () => {
                     }
                 >
                     <Form form={form} layout="vertical" onFinish={handleDrawerSubmit} className="mt-2">
-                        <Form.Item name="title" label="Mã lớp học" rules={[{ required: true, message: 'Ví dụ: JAVA_K23_T24' }]}>
+                        <Form.Item name="title" label="Mã lớp học" rules={[{ required: true, message: 'Vui lòng nhập mã lớp học' }]}>
                             <Input placeholder="Nhập mã lớp học" />
                         </Form.Item>
 
@@ -1205,6 +1217,52 @@ const ManageClassesContent: React.FC = () => {
                 initialStudent={viewingStudent}
                 classId={selectedClassForStudents?.id || attendanceClass?.id}
                 className={selectedClassForStudents?.title || attendanceClass?.title}
+            />
+
+            <ExcelImportModal
+                open={isImportClassesOpen}
+                onClose={() => setIsImportClassesOpen(false)}
+                title="Import Lớp học từ Excel"
+                description="File mẫu kết xuất động combobox Khóa học, Giảng viên, Ca học từ DB và Trạng thái tiếng Việt (Đang tuyển sinh / Đang diễn ra / Đã kết thúc / Đã hủy)."
+                endpoint="/import/classes"
+                templateUrl="/import/template/classes"
+                templateFileName="template_import_lop_hoc.xlsx"
+                errorFileName="loi_import_lop_hoc.xlsx"
+                columns={[
+                    { header: 'Tên lớp', key: 'title' },
+                    { header: 'Khóa học', key: 'courseTitle' },
+                    { header: 'Giảng viên', key: 'teacherIdentifier' },
+                    { header: 'Ngày bắt đầu', key: 'startDate' },
+                    { header: 'Ngày kết thúc', key: 'endDate' },
+                    { header: 'Ca học', key: 'shiftCode' },
+                    { header: 'Thứ học', key: 'dayOfWeek' },
+                    { header: 'Số buổi', key: 'sessionCount' },
+                    { header: 'Trạng thái', key: 'status' },
+                ]}
+                onSuccess={() => fetchData(1, pageSize, currentFilters)}
+            />
+
+            <ExcelImportModal
+                open={isImportClassesStudentsOpen}
+                onClose={() => setIsImportClassesStudentsOpen(false)}
+                title="Import Lớp học kèm Học viên (Mỗi sheet = 1 lớp)"
+                description="Tên sheet chính là Tên lớp học! Phần trên chọn thông tin lớp từ combobox (Khóa học, Giảng viên, Ca học, Trạng thái tiếng Việt); phần dưới liệt kê danh sách học viên thuộc lớp đó."
+                endpoint="/import/classes-with-students"
+                templateUrl="/import/template/classes-with-students"
+                templateFileName="template_import_lop_co_sinh_vien.xlsx"
+                errorFileName="loi_import_lop_co_sinh_vien.xlsx"
+                parseMode="class-sheets"
+                columns={[
+                    { header: 'Tên lớp', key: 'classTitle' },
+                    { header: 'Khóa học', key: 'courseTitle' },
+                    { header: 'Giảng viên', key: 'teacherIdentifier' },
+                    { header: 'Ngày bắt đầu', key: 'startDate' },
+                    { header: 'Ngày kết thúc', key: 'endDate' },
+                    { header: 'Ca học', key: 'shiftCode' },
+                    { header: 'Trạng thái', key: 'status' },
+                    { header: 'Học viên', key: 'studentIdentifier' },
+                ]}
+                onSuccess={() => fetchData(1, pageSize, currentFilters)}
             />
         </DashboardLayout>
     );

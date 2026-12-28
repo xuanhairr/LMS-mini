@@ -32,6 +32,8 @@ import { CategoryModule } from "./category/category.module";
 import { AttendanceModule } from "./attendance/attendance.module";
 import { GradingModule } from "./grading/grading.module";
 import { DepartmentModule } from "./department/department.module";
+import { AiModule } from "./ai/ai.module";
+import { ImportModule } from "./import/import.module";
 
 @Module({
   controllers: [],
@@ -72,6 +74,8 @@ import { DepartmentModule } from "./department/department.module";
     AttendanceModule,
     GradingModule,
     DepartmentModule,
+    AiModule,
+    ImportModule,
     ConfigModule.forRoot({ isGlobal: true }),
     ServeStaticModule.forRootAsync({
       useClass: ServeStaticOptionsService,

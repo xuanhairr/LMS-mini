@@ -1,9 +1,9 @@
 import {
   WebSocketGateway,
   WebSocketServer,
+  OnGatewayInit,
   OnGatewayConnection,
   OnGatewayDisconnect,
-  SubscribeMessage,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
@@ -15,7 +15,7 @@ import { Logger } from '@nestjs/common';
   },
   namespace: '/notifications',
 })
-export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class NotificationsGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
 
@@ -25,33 +25,42 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
 
   constructor(private readonly jwtService: JwtService) {}
 
-  async handleConnection(client: Socket) {
-    try {
-      const token =
-        client.handshake.auth?.token ||
-        client.handshake.headers?.authorization?.replace('Bearer ', '');
+  afterInit(server: Server) {
+    server.use((client: Socket, next) => {
+      try {
+        const token =
+          client.handshake.auth?.token ||
+          client.handshake.headers?.authorization?.replace('Bearer ', '');
 
-      if (!token) {
-        client.disconnect();
-        return;
+        if (!token) {
+          return next(new Error('Unauthorized: missing token'));
+        }
+
+        const payload = this.jwtService.verify(token, {
+          secret: process.env.JWT_SECRET_KEY || 'secret',
+        });
+
+        client.data.userId = payload.id;
+        return next();
+      } catch (err) {
+        this.logger.warn(`Unauthorized WS handshake attempt: ${(err as Error).message}`);
+        return next(new Error('Unauthorized: invalid token'));
       }
+    });
+  }
 
-      const payload = this.jwtService.verify(token, {
-        secret: process.env.JWT_SECRET_KEY || 'secret',
-      });
-
-      const userId = payload.id;
-      client.data.userId = userId;
-
-      // Join room riêng của user
-      client.join(`user:${userId}`);
-      this.connectedUsers.set(userId, client.id);
-
-      this.logger.log(`User ${userId} connected (socketId: ${client.id})`);
-    } catch (err) {
-      this.logger.warn(`Unauthorized connection attempt: ${(err as Error).message}`);
+  async handleConnection(client: Socket) {
+    const userId = client.data.userId;
+    if (!userId) {
       client.disconnect();
+      return;
     }
+
+    // Join room riêng của user
+    client.join(`user:${userId}`);
+    this.connectedUsers.set(userId, client.id);
+
+    this.logger.log(`User ${userId} connected (socketId: ${client.id})`);
   }
 
   handleDisconnect(client: Socket) {

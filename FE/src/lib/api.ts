@@ -35,7 +35,7 @@ export async function apiFetch<T>(
   // - If the request is for the authentication endpoints (e.g. '/login' or '/logout'),
   //   don't force a redirect so the caller can display an error message.
   const isAuthEndpoint = endpoint === '/login' || endpoint === '/logout';
-  if (response.status === 401 || responseData.statusCode === 401) {
+  if (!isAuthEndpoint && (response.status === 401 || responseData.statusCode === 401)) {
     localStorage.removeItem('lms_token');
     if (window.location.pathname !== '/login') {
       window.location.href = '/login';

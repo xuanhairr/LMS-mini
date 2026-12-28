@@ -82,12 +82,23 @@ export class UserController extends UserControllerBase {
     }
 
     try {
+      const existingByUsername = await this.service.findByUsernameOrEmail(data.username);
+      if (existingByUsername && existingByUsername.username === data.username) {
+        throw new common.ConflictException("Tên đăng nhập này đã tồn tại");
+      }
+      if (data.email) {
+        const existingByEmail = await this.service.findByEmail(data.email);
+        if (existingByEmail) {
+          throw new common.ConflictException("Email này đã được sử dụng bởi người dùng khác");
+        }
+      }
       return await super.createUser({
         ...data,
         creatorId: user.id,
         updaterId: user.id
       } as any);
     } catch (error: any) {
+      if (error instanceof common.ConflictException) throw error;
       if (error.message?.includes("User_username_key")) {
         throw new common.ConflictException("Tên đăng nhập này đã tồn tại");
       }
@@ -211,10 +222,16 @@ export class UserController extends UserControllerBase {
         if (targetUser && targetUser.roles.some(r => ["ADMIN", "HEAD_STAFF"].includes(r))) {
           throw new common.ForbiddenException("Giáo vụ trưởng không có quyền chỉnh sửa Admin hoặc Giáo vụ trưởng khác");
         }
+        if (data.roles && data.roles.some(r => ["ADMIN", "HEAD_STAFF"].includes(r))) {
+          throw new common.ForbiddenException("Giáo vụ trưởng không có quyền cấp vai trò Admin hoặc Giáo vụ trưởng");
+        }
       } else if (roles.includes("STAFF") && !roles.includes("ADMIN") && !roles.includes("HEAD_STAFF")) {
         const targetUser = await this.service.user({ where: params });
         if (targetUser && targetUser.roles.some(r => ["ADMIN", "HEAD_STAFF", "STAFF"].includes(r))) {
           throw new common.ForbiddenException("Giáo vụ thường không có quyền chỉnh sửa nhân sự khác hoặc admin");
+        }
+        if (data.roles && data.roles.some(r => r !== "STUDENT")) {
+          throw new common.ForbiddenException("Giáo vụ thường chỉ có quyền gán vai trò Học viên (Sinh viên)");
         }
       } else if (!roles.includes("ADMIN") && !roles.includes("HEAD_STAFF") && !roles.includes("STAFF")) {
         // Teacher or Student trying to edit someone else

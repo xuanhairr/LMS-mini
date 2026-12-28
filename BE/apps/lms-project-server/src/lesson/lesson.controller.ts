@@ -17,12 +17,21 @@ export class LessonController extends LessonControllerBase {
     super(service);
   }
 
+  private ensureTeacherOrAdmin(req: any) {
+    const roles: string[] = req?.user?.roles || [];
+    if (!roles.some((r) => ["ADMIN", "HEAD_STAFF", "TEACHER"].includes(r))) {
+      throw new common.ForbiddenException("Chỉ Admin, Giáo vụ trưởng hoặc Giảng viên mới có quyền chỉnh sửa bài học");
+    }
+  }
+
   @common.Post("/:id/homeworks")
   @common.UseGuards(DefaultAuthGuard)
   async syncHomeworks(
+    @common.Req() request: any,
     @common.Param("id") id: string,
     @common.Body() data: any[]
   ) {
+    this.ensureTeacherOrAdmin(request);
     // Xóa tất cả homework cũ TRỪ NHỮNG homework có id nằm trong data
     const newHwIds = data.map((hw: any) => hw.id).filter(Boolean);
     await this.prisma.homework.deleteMany({
@@ -60,6 +69,7 @@ export class LessonController extends LessonControllerBase {
   @common.UseGuards(DefaultAuthGuard)
   // @ts-ignore
   async createLesson(@common.Body() data: any, @common.Req() request: any): Promise<any> {
+    this.ensureTeacherOrAdmin(request);
     return this.service.createLesson({
       data: {
         ...data,
@@ -121,6 +131,7 @@ export class LessonController extends LessonControllerBase {
     @common.Body() data: any,
     @common.Req() request: any
   ): Promise<any> {
+    this.ensureTeacherOrAdmin(request);
     // Fix Prisma nested operations execution order bug (create before deleteMany issue)
     if (data.videos && data.videos.deleteMany && data.videos.create) {
       const { deleteMany, create, ...rest } = data.videos;
@@ -186,6 +197,7 @@ export class LessonController extends LessonControllerBase {
   }
 
   @common.Get()
+  @common.UseGuards(DefaultAuthGuard)
   @swagger.ApiOkResponse({ type: [Lesson] })
   async getLessons(@common.Req() request: any): Promise<any[]> {
     const { courseId, sortBy, sortOrder, ...restQuery } = request.query;
